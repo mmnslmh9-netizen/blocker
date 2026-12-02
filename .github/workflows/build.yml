@@ -10,7 +10,7 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
       
-      - name: Build App
+      - name: Build App via Global Script
         run: |
           sudo apt-get update && sudo apt-get install -y wget unzip
           wget https://gradle.org -O gradle.zip
