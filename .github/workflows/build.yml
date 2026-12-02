@@ -9,14 +9,11 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '17'
-          
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v3
-        with:
-          gradle-version: '8.7'
 
-      - name: Build App
-        run: gradle :app:assembleDebug
+      - name: Build Android Manually
+        run: |
+          cd app
+          gradle assembleDebug
           
       - uses: actions/upload-artifact@v4
         with:
