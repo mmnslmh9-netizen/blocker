@@ -10,6 +10,7 @@ import android.provider.Settings
 import android.text.InputType
 import android.view.Gravity
 import android.widget.*
+import androidx.appcompat.widget.SwitchCompat
 import org.json.JSONObject
 
 class MainActivity : Activity() {
@@ -91,7 +92,8 @@ class MainActivity : Activity() {
             background = bg("#00D2FF")
         }
         h.addView(TextView(this).apply { text = if (adm) "👑 פאנל מנהל מערכת" else "🛡️ חוסם תכנים לקוח"; textSize = 24f; setTextColor(Color.WHITE); gravity = Gravity.CENTER })
-        val sw = Switch(this).apply { 
+        
+        val sw = SwitchCompat(this).apply { 
             text = "מצב חסימה פעיל"
             setTextColor(Color.WHITE)
             isChecked = pr.getBoolean("is_active", false)
@@ -205,4 +207,3 @@ class MainActivity : Activity() {
         endInp.setText(pr.getInt("block_end", 24).toString())
         
         timeRow.addView(startInp, LinearLayout.LayoutParams(0, -2, 1f))
-        timeRow.addView(endInp, LinearLayout.LayoutParams(0, -2, 1f))
