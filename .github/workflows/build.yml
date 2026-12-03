@@ -18,7 +18,7 @@ jobs:
           gradle-version: '8.7'
 
       - name: Build Application Clean
-        run: gradle assembleDebug --no-daemon --stacktrace
+        run: gradle assembleDebug -b build.gradle --no-daemon --stacktrace
           
       - name: Export Ready APK
         uses: actions/upload-artifact@v4
