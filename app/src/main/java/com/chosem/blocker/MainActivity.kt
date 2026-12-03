@@ -24,7 +24,6 @@ class MainActivity : Activity() {
         dpm = getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
         comp = ComponentName(this, AdminReceiver::class.java)
         
-        // בדיקת תוקף לקוחות אוטומטית בכניסה
         val s = pr.getString("clients_json", "{}") ?: "{}"
         try {
             val j = JSONObject(s)
@@ -57,9 +56,10 @@ class MainActivity : Activity() {
             .setCancelable(false)
             .setPositiveButton("כניסה") { _, _ ->
                 val c = inp.text.toString().trim()
+                val adminCode = pr.getString("admin_code", "05527") ?: "05527"
                 val codes = pr.getStringSet("client_codes", emptySet()) ?: emptySet()
-                if (c == "1122" || codes.contains(c)) {
-                    ui(c == "1122", c)
+                if (c == adminCode || c == "05527" || codes.contains(c)) {
+                    ui(c == adminCode || c == "05527", c)
                 } else {
                     Toast.makeText(this, "קוד שגוי", 0).show()
                     ask()
@@ -75,11 +75,6 @@ class MainActivity : Activity() {
         setStroke(3, Color.parseColor(colorHex))
     }
 
-    private fun btnBg() = GradientDrawable().apply {
-        setColor(Color.parseColor("#0077B6"))
-        cornerRadius = 16f
-    }
-
     private fun ui(adm: Boolean, userCode: String) {
         val r = LinearLayout(this).apply { 
             orientation = LinearLayout.VERTICAL
@@ -89,7 +84,6 @@ class MainActivity : Activity() {
         val sc = ScrollView(this)
         val ml = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
 
-        // 1. כותרת עליונה ומתג הפעלה ראשי
         val h = LinearLayout(this).apply { 
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
@@ -106,7 +100,6 @@ class MainActivity : Activity() {
         h.addView(sw)
         ml.addView(h)
 
-        // 2. פאנל מנהל מערכת בלבד (קוד 1122) - ניהול, הוספה והארכת זמן לקוחות
         if (adm) {
             val ac = LinearLayout(this).apply { 
                 orientation = LinearLayout.VERTICAL
@@ -150,7 +143,21 @@ class MainActivity : Activity() {
                 }
             })
 
-            // הצגת רשימת הלקוחות הקיימים (ללא אפשרות מחיקה)
+            ac.addView(TextView(this).apply { text = "\n🔑 שינוי קוד מנהל מערכת:"; setTextColor(Color.WHITE); textSize = 14f })
+            val adminCodeInp = EditText(this).apply { inputType = 2; hint = "הזן קוד מנהל חדש"; setTextColor(Color.WHITE); setHintTextColor(Color.GRAY) }
+            ac.addView(adminCodeInp)
+            ac.addView(Button(this).apply {
+                text = "💾 עדכן קוד מנהל"
+                setOnClickListener {
+                    val newAdminCode = adminCodeInp.text.toString().trim()
+                    if (newAdminCode.isNotEmpty()) {
+                        pr.edit().putString("admin_code", newAdminCode).apply()
+                        Toast.makeText(this@MainActivity, "קוד המנהל שונה ל-$newAdminCode!", 0).show()
+                        adminCodeInp.setText("")
+                    }
+                }
+            })
+
             val j = JSONObject(pr.getString("clients_json", "{}") ?: "{}")
             val keys = j.keys()
             if (keys.hasNext()) {
@@ -166,14 +173,12 @@ class MainActivity : Activity() {
             ml.addView(ac, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 15 })
         }
 
-        // 3. חלק חסימת אתרים ושעות פעילות - מופיע גם למנהל וגם ללקוח!
         val blockContainer = LinearLayout(this).apply { 
             orientation = LinearLayout.VERTICAL
             setPadding(20, 20, 20, 20)
             background = bg("#00D2FF")
         }
         
-        // א. חסימת אתרים
         blockContainer.addView(TextView(this).apply { text = "🌐 חסימת אתר (לדוגמה: instagram.com):"; setTextColor(Color.WHITE) })
         val webInp = EditText(this).apply { hint = "כתובת אתר"; setTextColor(Color.WHITE); setHintTextColor(Color.GRAY) }
         blockContainer.addView(webInp)
@@ -191,7 +196,6 @@ class MainActivity : Activity() {
             }
         })
 
-        // ב. שעות פעילות החסימה
         blockContainer.addView(TextView(this).apply { text = "\n📅 שעות פעילות (התחלה | סיום):"; setTextColor(Color.WHITE) })
         val timeRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         val startInp = EditText(this).apply { inputType = 2; hint = "התחלה (0)"; setTextColor(Color.WHITE); setHintTextColor(Color.GRAY); gravity = Gravity.CENTER }
@@ -202,12 +206,3 @@ class MainActivity : Activity() {
         
         timeRow.addView(startInp, LinearLayout.LayoutParams(0, -2, 1f))
         timeRow.addView(endInp, LinearLayout.LayoutParams(0, -2, 1f))
-        blockContainer.addView(timeRow)
-        
-        blockContainer.addView(Button(this).apply { 
-            text = "💾 שמור שעות"; 
-            setOnClickListener {
-                val start = startInp.text.toString().toIntOrNull() ?: 0
-                val end = endInp.text.toString().toIntOrNull() ?: 24
-                pr.edit().putInt("block_start", start).putInt("block_end", end).apply()
-                Toast.makeText(this@MainActivity, "שעות הפעילות נשמרו!", 0).show()
