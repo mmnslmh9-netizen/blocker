@@ -12,10 +12,15 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
           
-      - name: Setup Gradle
+      - name: Setup Official Gradle
         uses: gradle/actions/setup-gradle@v3
         with:
           gradle-version: '8.7'
+
+      - name: Fix Missing Android Resources
+        run: |
+          mkdir -p app/src/main/res/values
+          echo '<?xml version="1.0" encoding="utf-8"?><resources><color name="colorPrimary">#060B19</color><color name="colorPrimaryDark">#000000</color><color name="colorAccent">#00D2FF</color></resources>' > app/src/main/res/values/colors.xml
 
       - name: Build Application Official
         run: gradle :app:assembleDebug --no-daemon
