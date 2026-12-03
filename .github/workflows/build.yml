@@ -18,10 +18,10 @@ jobs:
           gradle-version: '8.7'
 
       - name: Build Application Official
-        run: gradle :app:assembleDebug --no-daemon
+        run: gradle assembleDebug --no-daemon
           
       - name: Export Ready APK
         uses: actions/upload-artifact@v4
         with:
           name: chosem-apk
-          path: "app/build/outputs/apk/debug/*.apk"
+          path: "**/build/outputs/apk/debug/*.apk"
