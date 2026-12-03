@@ -10,11 +10,9 @@ import android.provider.Settings
 import android.text.InputType
 import android.view.Gravity
 import android.widget.*
-import androidx.appcompat.app.AppCompatActivity
-import androidx.appcompat.widget.SwitchCompat
 import org.json.JSONObject
 
-class MainActivity : AppCompatActivity() {
+class MainActivity : Activity() {
     private lateinit var pr: SharedPreferences
     private val sel = mutableSetOf<String>()
     private lateinit var dpm: DevicePolicyManager
@@ -72,11 +70,17 @@ class MainActivity : AppCompatActivity() {
             .show()
     }
 
+    private fun bg() = GradientDrawable().apply { 
+        setColor(Color.parseColor("#0F1B38"))
+        cornerRadius = 24f
+        setStroke(2, Color.parseColor("#1D3557")) 
+    }
+
     private fun ui(adm: Boolean) {
         val r = LinearLayout(this).apply { 
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(Color.parseColor("#060B19"))
-            setPadding(36, 40, 36, 24) 
+            setPadding(30, 30, 30, 30) 
         }
         val sc = ScrollView(this)
         val ml = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -84,12 +88,12 @@ class MainActivity : AppCompatActivity() {
         val h = LinearLayout(this).apply { 
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            setPadding(30, 36, 30, 36)
-            background = GradientDrawable().apply { setColor(Color.parseColor("#0F1B38")); cornerRadius = 32f; setStroke(3, Color.parseColor("#00D2FF")) }
+            setPadding(20, 20, 20, 20)
+            background = GradientDrawable().apply { setColor(Color.parseColor("#0F1B38")); cornerRadius = 24f; setStroke(2, Color.parseColor("#00D2FF")) }
         }
-        h.addView(TextView(this).apply { text = if (adm) "👑 פאנל מנהל" else "🛡️ לקוח פעיל"; textSize = 24f; setTextColor(Color.WHITE) })
+        h.addView(TextView(this).apply { text = if (adm) "👑 פאנל מנהל" else "🛡️ לקוח פעיל"; textSize = 22f; setTextColor(Color.WHITE) })
         
-        val sw = SwitchCompat(this).apply { 
+        val sw = Switch(this).apply { 
             text = "חסימה פעילה"
             setTextColor(Color.WHITE)
             isChecked = pr.getBoolean("is_active", false)
@@ -101,8 +105,8 @@ class MainActivity : AppCompatActivity() {
         if (adm) {
             val ac = LinearLayout(this).apply { 
                 orientation = LinearLayout.VERTICAL
-                setPadding(24, 24, 24, 24)
-                background = GradientDrawable().apply { setColor(Color.parseColor("#0F1B38")); cornerRadius = 32f; setStroke(3, Color.parseColor("#EF4444")) }
+                setPadding(20, 20, 20, 20)
+                background = GradientDrawable().apply { setColor(Color.parseColor("#0F1B38")); cornerRadius = 24f; setStroke(2, Color.parseColor("#EF4444")) }
             }
             val nInp = EditText(this).apply { hint = "שם הלקוח"; setTextColor(Color.WHITE) }
             val cInp = EditText(this).apply { inputType = 2; hint = "קוד PIN ללקוח"; setTextColor(Color.WHITE) }
@@ -151,22 +155,23 @@ class MainActivity : AppCompatActivity() {
                 })
                 ac.addView(row)
             }
-            ml.addView(ac, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 20 })
+            ml.addView(ac, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 15 })
         }
 
-        val br = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, 18, 0, 16) }
+        // חלק פאנל הלקוח והמערכת שרצית שיופיע תמיד
+        val br = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, 15, 0, 15) }
         br.addView(Button(this).apply { 
             text = "נגישות"
             setTextColor(Color.WHITE)
-            background = GradientDrawable().apply { setColor(Color.parseColor("#0F1B38")); cornerRadius = 32f; setStroke(3, Color.parseColor("#1D3557")) }
+            background = bg()
             setOnClickListener { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
-        }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = 8 })
+        }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = 5 })
 
         val actv = dpm.isAdminActive(comp)
         br.addView(Button(this).apply { 
             text = if (actv) "פעיל ✓" else "מניעת מחיקה"
             setTextColor(Color.WHITE)
-            background = GradientDrawable().apply { setColor(Color.parseColor("#0F1B38")); cornerRadius = 32f; setStroke(3, Color.parseColor("#1D3557")) }
+            background = bg()
             setOnClickListener {
                 if (!actv) {
                     startActivity(Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN).apply { 
@@ -186,8 +191,8 @@ class MainActivity : AppCompatActivity() {
         val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         for (a in apps) {
             val row = LinearLayout(this).apply { 
-                setPadding(24, 18, 24, 18)
-                background = GradientDrawable().apply { setColor(Color.parseColor("#0F1B38")); cornerRadius = 32f; setStroke(3, Color.parseColor("#1D3557")) }
+                setPadding(20, 15, 20, 15)
+                background = bg()
             }
             row.addView(CheckBox(this).apply { 
                 text = " " + pm.getApplicationLabel(a)
@@ -198,7 +203,7 @@ class MainActivity : AppCompatActivity() {
                     pr.edit().putStringSet("blocked_apps", sel.toSet()).apply()
                 }
             })
-            list.addView(row)
+            list.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 8 })
         }
         ml.addView(list)
 
