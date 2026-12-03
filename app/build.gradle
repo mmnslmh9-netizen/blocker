@@ -2,9 +2,11 @@ plugins {
     id 'com.android.application'
     id 'org.jetbrains.kotlin.android'
 }
+
 android {
     namespace 'com.chosem.blocker'
     compileSdk 34
+
     defaultConfig {
         applicationId "com.chosem.blocker"
         minSdk 26
@@ -12,15 +14,14 @@ android {
         versionCode 1
         versionName "1.0"
     }
-    sourceSets {
-        main.java.srcDirs += 'src/main/java'
-    }
+
     buildTypes {
         release {
             minifyEnabled false
         }
     }
 }
+
 dependencies {
     implementation 'androidx.core:core-ktx:1.12.0'
 }
