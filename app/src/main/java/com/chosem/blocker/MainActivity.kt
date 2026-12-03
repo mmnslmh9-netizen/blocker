@@ -10,7 +10,6 @@ import android.provider.Settings
 import android.text.InputType
 import android.view.Gravity
 import android.widget.*
-import androidx.appcompat.widget.SwitchCompat
 import org.json.JSONObject
 
 class MainActivity : Activity() {
@@ -93,13 +92,18 @@ class MainActivity : Activity() {
         }
         h.addView(TextView(this).apply { text = if (adm) "👑 פאנל מנהל מערכת" else "🛡️ חוסם תכנים לקוח"; textSize = 24f; setTextColor(Color.WHITE); gravity = Gravity.CENTER })
         
-        val sw = SwitchCompat(this).apply { 
-            text = "מצב חסימה פעיל"
-            setTextColor(Color.WHITE)
-            isChecked = pr.getBoolean("is_active", false)
+        // כפתור הפעלה ראשי במקום מתג בעייתי לקומפילציה
+        var isActive = pr.getBoolean("is_active", false)
+        val btnToggle = Button(this).apply {
+            text = if (isActive) "🔴 כבה חסימה" else "🟢 הפעל חסימה"
+            setOnClickListener {
+                isActive = !isActive
+                pr.edit().putBoolean("is_active", isActive).apply()
+                text = if (isActive) "🔴 כבה חסימה" else "🟢 הפעל חסימה"
+                Toast.makeText(this@MainActivity, if (isActive) "החסימה הופעלה!" else "החסימה כובתה!", 0).show()
+            }
         }
-        sw.setOnCheckedChangeListener { _, on -> pr.edit().putBoolean("is_active", on).apply() }
-        h.addView(sw)
+        h.addView(btnToggle)
         ml.addView(h)
 
         if (adm) {
@@ -201,9 +205,3 @@ class MainActivity : Activity() {
         blockContainer.addView(TextView(this).apply { text = "\n📅 שעות פעילות (התחלה | סיום):"; setTextColor(Color.WHITE) })
         val timeRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         val startInp = EditText(this).apply { inputType = 2; hint = "התחלה (0)"; setTextColor(Color.WHITE); setHintTextColor(Color.GRAY); gravity = Gravity.CENTER }
-        val endInp = EditText(this).apply { inputType = 2; hint = "סיום (24)"; setTextColor(Color.WHITE); setHintTextColor(Color.GRAY); gravity = Gravity.CENTER }
-        
-        startInp.setText(pr.getInt("block_start", 0).toString())
-        endInp.setText(pr.getInt("block_end", 24).toString())
-        
-        timeRow.addView(startInp, LinearLayout.LayoutParams(0, -2, 1f))
