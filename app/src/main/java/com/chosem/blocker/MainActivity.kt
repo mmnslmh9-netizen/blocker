@@ -24,22 +24,21 @@ class MainActivity : Activity() {
         dpm = getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
         comp = ComponentName(this, AdminReceiver::class.java)
         
+        // בדיקת תוקף לקוחות אוטומטית בכניסה
         val s = pr.getString("clients_json", "{}") ?: "{}"
         try {
             val j = JSONObject(s)
             val keys = j.keys()
             val now = System.currentTimeMillis()
-            val rem = mutableListOf<String>()
             val act = mutableSetOf<String>()
             while (keys.hasNext()) {
                 val k = keys.next()
                 val o = j.getJSONObject(k)
-                if (o.getLong("exp") > 0 && now > o.getLong("exp")) rem.add(k) else act.add(o.getString("code"))
+                if (o.getLong("exp") > now) {
+                    act.add(o.getString("code"))
+                }
             }
-            if (rem.isNotEmpty()) {
-                rem.forEach { j.remove(it) }
-                pr.edit().putString("clients_json", j.toString()).putStringSet("client_codes", act).apply()
-            }
+            pr.edit().putStringSet("client_codes", act).apply()
         } catch (_: Exception) {}
 
         sel.addAll(pr.getStringSet("blocked_apps", emptySet()) ?: emptySet())
@@ -60,7 +59,7 @@ class MainActivity : Activity() {
                 val c = inp.text.toString().trim()
                 val codes = pr.getStringSet("client_codes", emptySet()) ?: emptySet()
                 if (c == "1122" || codes.contains(c)) {
-                    ui(c == "1122")
+                    ui(c == "1122", c)
                 } else {
                     Toast.makeText(this, "קוד שגוי", 0).show()
                     ask()
@@ -70,31 +69,36 @@ class MainActivity : Activity() {
             .show()
     }
 
-    private fun bg() = GradientDrawable().apply { 
+    private fun bg(colorHex: String) = GradientDrawable().apply {
         setColor(Color.parseColor("#0F1B38"))
         cornerRadius = 24f
-        setStroke(2, Color.parseColor("#1D3557")) 
+        setStroke(3, Color.parseColor(colorHex))
     }
 
-    private fun ui(adm: Boolean) {
+    private fun btnBg() = GradientDrawable().apply {
+        setColor(Color.parseColor("#0077B6"))
+        cornerRadius = 16f
+    }
+
+    private fun ui(adm: Boolean, userCode: String) {
         val r = LinearLayout(this).apply { 
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(Color.parseColor("#060B19"))
-            setPadding(30, 30, 30, 30) 
+            setPadding(30, 35, 30, 25) 
         }
         val sc = ScrollView(this)
         val ml = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
 
+        // 1. כותרת עליונה ומתג הפעלה ראשי
         val h = LinearLayout(this).apply { 
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            setPadding(20, 20, 20, 20)
-            background = GradientDrawable().apply { setColor(Color.parseColor("#0F1B38")); cornerRadius = 24f; setStroke(2, Color.parseColor("#00D2FF")) }
+            setPadding(25, 30, 25, 30)
+            background = bg("#00D2FF")
         }
-        h.addView(TextView(this).apply { text = if (adm) "👑 פאנל מנהל" else "🛡️ לקוח פעיל"; textSize = 22f; setTextColor(Color.WHITE) })
-        
+        h.addView(TextView(this).apply { text = if (adm) "👑 פאנל מנהל מערכת" else "🛡️ חוסם תכנים לקוח"; textSize = 24f; setTextColor(Color.WHITE); gravity = Gravity.CENTER })
         val sw = Switch(this).apply { 
-            text = "חסימה פעילה"
+            text = "מצב חסימה פעיל"
             setTextColor(Color.WHITE)
             isChecked = pr.getBoolean("is_active", false)
         }
@@ -102,113 +106,108 @@ class MainActivity : Activity() {
         h.addView(sw)
         ml.addView(h)
 
+        // 2. פאנל מנהל מערכת בלבד (קוד 1122) - ניהול, הוספה והארכת זמן לקוחות
         if (adm) {
             val ac = LinearLayout(this).apply { 
                 orientation = LinearLayout.VERTICAL
                 setPadding(20, 20, 20, 20)
-                background = GradientDrawable().apply { setColor(Color.parseColor("#0F1B38")); cornerRadius = 24f; setStroke(2, Color.parseColor("#EF4444")) }
+                background = bg("#EF4444")
             }
-            val nInp = EditText(this).apply { hint = "שם הלקוח"; setTextColor(Color.WHITE) }
-            val cInp = EditText(this).apply { inputType = 2; hint = "קוד PIN ללקוח"; setTextColor(Color.WHITE) }
-            val tInp = EditText(this).apply { inputType = 2; hint = "זמן במספר"; setTextColor(Color.WHITE) }
+            ac.addView(TextView(this).apply { text = "👥 ניהול קודי לקוחות ומערכת"; setTextColor(Color.WHITE); textSize = 16f })
+            
+            val nInp = EditText(this).apply { hint = "קוד לקוח חדש / קיים להארכה"; setTextColor(Color.WHITE); setHintTextColor(Color.GRAY); inputType = 2 }
+            val tInp = EditText(this).apply { inputType = 2; hint = "זמן להוספה (מספר)"; setTextColor(Color.WHITE); setHintTextColor(Color.GRAY) }
             val spin = Spinner(this).apply { adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_item, listOf("שעות", "ימים")) }
             
             ac.addView(nInp)
-            ac.addView(cInp)
             ac.addView(tInp)
             ac.addView(spin)
 
             ac.addView(Button(this).apply { 
-                text = "➕ צור לקוח"
+                text = "➕ צור קוד לקוח / הארך זמן"
                 setOnClickListener {
-                    val name = nInp.text.toString().trim()
-                    val code = cInp.text.toString().trim()
+                    val code = nInp.text.toString().trim()
                     val tVal = tInp.text.toString().toIntOrNull() ?: 0
-                    if (name.isNotEmpty() && code.isNotEmpty() && tVal > 0) {
+                    if (code.isNotEmpty() && tVal > 0) {
                         val dur = if (spin.selectedItem.toString() == "שעות") tVal * 3600000L else tVal * 86400000L
                         val j = JSONObject(pr.getString("clients_json", "{}") ?: "{}")
-                        j.put(name, JSONObject().apply { put("code", code); put("exp", System.currentTimeMillis() + dur); put("name", name) })
+                        
+                        var currentExp = System.currentTimeMillis()
+                        if (j.has(code)) {
+                            val existingExp = j.getJSONObject(code).getLong("exp")
+                            if (existingExp > currentExp) currentExp = existingExp
+                        }
+                        
+                        val newExp = currentExp + dur
+                        j.put(code, JSONObject().apply { put("code", code); put("exp", newExp); put("name", "לקוח $code") })
+                        
                         val cds = pr.getStringSet("client_codes", emptySet())?.toMutableSet() ?: mutableSetOf()
                         cds.add(code)
                         pr.edit().putString("clients_json", j.toString()).putStringSet("client_codes", cds.toSet()).apply()
-                        ui(true)
+                        Toast.makeText(this@MainActivity, "הזמן עודכן בהצלחה!", 0).show()
+                        ui(true, userCode)
                     }
                 }
             })
 
+            // הצגת רשימת הלקוחות הקיימים (ללא אפשרות מחיקה)
             val j = JSONObject(pr.getString("clients_json", "{}") ?: "{}")
             val keys = j.keys()
-            while (keys.hasNext()) {
-                val k = keys.next()
-                val o = j.getJSONObject(k)
-                val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-                row.addView(TextView(this).apply { text = "👤 $k (PIN: ${o.getString("code")})"; setTextColor(Color.WHITE) }, LinearLayout.LayoutParams(0, -2, 1f))
-                row.addView(Button(this).apply { 
-                    text = "X"
-                    setOnClickListener {
-                        j.remove(k)
-                        val cds = pr.getStringSet("client_codes", emptySet())?.toMutableSet() ?: mutableSetOf()
-                        cds.remove(o.getString("code"))
-                        pr.edit().putString("clients_json", j.toString()).putStringSet("client_codes", cds.toSet()).apply()
-                        ui(true)
-                    }
-                })
-                ac.addView(row)
+            if (keys.hasNext()) {
+                ac.addView(TextView(this).apply { text = "\n📋 לקוחות רשומים במערכת:"; setTextColor(Color.WHITE) })
+                while (keys.hasNext()) {
+                    val k = keys.next()
+                    val o = j.getJSONObject(k)
+                    val diff = o.getLong("exp") - System.currentTimeMillis()
+                    val timeLeft = if (diff > 0) "${diff / 3600000L} שעות" else "פג תוקף"
+                    ac.addView(TextView(this).apply { text = "👤 קוד לקוח: $k | נותר זמן: $timeLeft"; setTextColor(Color.GREEN); setPadding(0, 5, 0, 5) })
+                }
             }
             ml.addView(ac, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 15 })
         }
 
-        // חלק פאנל הלקוח והמערכת שרצית שיופיע תמיד
-        val br = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, 15, 0, 15) }
-        br.addView(Button(this).apply { 
-            text = "נגישות"
-            setTextColor(Color.WHITE)
-            background = bg()
-            setOnClickListener { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
-        }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = 5 })
-
-        val actv = dpm.isAdminActive(comp)
-        br.addView(Button(this).apply { 
-            text = if (actv) "פעיל ✓" else "מניעת מחיקה"
-            setTextColor(Color.WHITE)
-            background = bg()
-            setOnClickListener {
-                if (!actv) {
-                    startActivity(Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN).apply { 
-                        putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, comp)
-                        putExtra(DevicePolicyManager.EXTRA_ADD_EXPLANATION, "חובה") 
-                    })
-                }
-            }
-        }, LinearLayout.LayoutParams(0, -2, 1f))
-        ml.addView(br)
-
-        val pm = packageManager
-        val apps = pm.getInstalledApplications(PackageManager.GET_META_DATA).filter { 
-            pm.getLaunchIntentForPackage(it.packageName) != null && it.packageName != packageName 
-        }.sortedBy { pm.getApplicationLabel(it).toString().lowercase() }
-        
-        val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        for (a in apps) {
-            val row = LinearLayout(this).apply { 
-                setPadding(20, 15, 20, 15)
-                background = bg()
-            }
-            row.addView(CheckBox(this).apply { 
-                text = " " + pm.getApplicationLabel(a)
-                setTextColor(Color.WHITE)
-                isChecked = sel.contains(a.packageName)
-                setOnCheckedChangeListener { _, c -> 
-                    if (c) sel.add(a.packageName) else sel.remove(a.packageName)
-                    pr.edit().putStringSet("blocked_apps", sel.toSet()).apply()
-                }
-            })
-            list.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 8 })
+        // 3. חלק חסימת אתרים ושעות פעילות - מופיע גם למנהל וגם ללקוח!
+        val blockContainer = LinearLayout(this).apply { 
+            orientation = LinearLayout.VERTICAL
+            setPadding(20, 20, 20, 20)
+            background = bg("#00D2FF")
         }
-        ml.addView(list)
+        
+        // א. חסימת אתרים
+        blockContainer.addView(TextView(this).apply { text = "🌐 חסימת אתר (לדוגמה: instagram.com):"; setTextColor(Color.WHITE) })
+        val webInp = EditText(this).apply { hint = "כתובת אתר"; setTextColor(Color.WHITE); setHintTextColor(Color.GRAY) }
+        blockContainer.addView(webInp)
+        blockContainer.addView(Button(this).apply { 
+            text = "➕ חסום אתר"
+            setOnClickListener {
+                val site = webInp.text.toString().trim().lowercase()
+                if (site.isNotEmpty()) {
+                    val sites = pr.getStringSet("blocked_sites", emptySet())?.toMutableSet() ?: mutableSetOf()
+                    sites.add(site)
+                    pr.edit().putStringSet("blocked_sites", sites.toSet()).apply()
+                    Toast.makeText(this@MainActivity, "האתר $site נחסם!", 0).show()
+                    webInp.setText("")
+                }
+            }
+        })
 
-        sc.addView(ml)
-        r.addView(sc)
-        setContentView(r)
-    }
-}
+        // ב. שעות פעילות החסימה
+        blockContainer.addView(TextView(this).apply { text = "\n📅 שעות פעילות (התחלה | סיום):"; setTextColor(Color.WHITE) })
+        val timeRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val startInp = EditText(this).apply { inputType = 2; hint = "התחלה (0)"; setTextColor(Color.WHITE); setHintTextColor(Color.GRAY); gravity = Gravity.CENTER }
+        val endInp = EditText(this).apply { inputType = 2; hint = "סיום (24)"; setTextColor(Color.WHITE); setHintTextColor(Color.GRAY); gravity = Gravity.CENTER }
+        
+        startInp.setText(pr.getInt("block_start", 0).toString())
+        endInp.setText(pr.getInt("block_end", 24).toString())
+        
+        timeRow.addView(startInp, LinearLayout.LayoutParams(0, -2, 1f))
+        timeRow.addView(endInp, LinearLayout.LayoutParams(0, -2, 1f))
+        blockContainer.addView(timeRow)
+        
+        blockContainer.addView(Button(this).apply { 
+            text = "💾 שמור שעות"; 
+            setOnClickListener {
+                val start = startInp.text.toString().toIntOrNull() ?: 0
+                val end = endInp.text.toString().toIntOrNull() ?: 24
+                pr.edit().putInt("block_start", start).putInt("block_end", end).apply()
+                Toast.makeText(this@MainActivity, "שעות הפעילות נשמרו!", 0).show()
