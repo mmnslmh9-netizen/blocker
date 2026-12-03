@@ -10,9 +10,11 @@ import android.provider.Settings
 import android.text.InputType
 import android.view.Gravity
 import android.widget.*
+import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.widget.SwitchCompat
 import org.json.JSONObject
 
-class MainActivity : Activity() {
+class MainActivity : AppCompatActivity() {
     private lateinit var pr: SharedPreferences
     private val sel = mutableSetOf<String>()
     private lateinit var dpm: DevicePolicyManager
@@ -24,7 +26,6 @@ class MainActivity : Activity() {
         dpm = getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
         comp = ComponentName(this, AdminReceiver::class.java)
         
-        // ניקוי לקוחות שפג תוקפם
         val s = pr.getString("clients_json", "{}") ?: "{}"
         try {
             val j = JSONObject(s)
@@ -80,7 +81,6 @@ class MainActivity : Activity() {
         val sc = ScrollView(this)
         val ml = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
 
-        // כותרת עליונה עם מתג הפעלה ראשי
         val h = LinearLayout(this).apply { 
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
@@ -89,7 +89,7 @@ class MainActivity : Activity() {
         }
         h.addView(TextView(this).apply { text = if (adm) "👑 פאנל מנהל" else "🛡️ לקוח פעיל"; textSize = 24f; setTextColor(Color.WHITE) })
         
-        val sw = Switch(this).apply { 
+        val sw = SwitchCompat(this).apply { 
             text = "חסימה פעילה"
             setTextColor(Color.WHITE)
             isChecked = pr.getBoolean("is_active", false)
@@ -98,7 +98,6 @@ class MainActivity : Activity() {
         h.addView(sw)
         ml.addView(h)
 
-        // חלק מנהל בלבד - יצירת לקוחות חדשים
         if (adm) {
             val ac = LinearLayout(this).apply { 
                 orientation = LinearLayout.VERTICAL
@@ -155,7 +154,6 @@ class MainActivity : Activity() {
             ml.addView(ac, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 20 })
         }
 
-        // חלק משותף (גם למנהל וגם ללקוח) - כפתורי מערכת ורשימת אפליקציות לחסימה
         val br = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, 18, 0, 16) }
         br.addView(Button(this).apply { 
             text = "נגישות"
@@ -180,7 +178,6 @@ class MainActivity : Activity() {
         }, LinearLayout.LayoutParams(0, -2, 1f))
         ml.addView(br)
 
-        // רשימת האפליקציות לחסימה (מופיעה גם למנהל וגם ללקוח)
         val pm = packageManager
         val apps = pm.getInstalledApplications(PackageManager.GET_META_DATA).filter { 
             pm.getLaunchIntentForPackage(it.packageName) != null && it.packageName != packageName 
