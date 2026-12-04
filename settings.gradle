@@ -1,5 +1,5 @@
-android.useAndroidX=true
-android.enableJetifier=true
+include ':app'
+
 
 
 
