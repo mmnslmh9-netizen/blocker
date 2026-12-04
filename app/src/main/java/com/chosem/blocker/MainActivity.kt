@@ -92,7 +92,6 @@ class MainActivity : Activity() {
         }
         h.addView(TextView(this).apply { text = if (adm) "👑 פאנל מנהל מערכת" else "🛡️ חוסם תכנים לקוח"; textSize = 24f; setTextColor(Color.WHITE); gravity = Gravity.CENTER })
         
-        // כפתור הפעלה ראשי במקום מתג בעייתי לקומפילציה
         var isActive = pr.getBoolean("is_active", false)
         val btnToggle = Button(this).apply {
             text = if (isActive) "🔴 כבה חסימה" else "🟢 הפעל חסימה"
@@ -205,3 +204,5 @@ class MainActivity : Activity() {
         blockContainer.addView(TextView(this).apply { text = "\n📅 שעות פעילות (התחלה | סיום):"; setTextColor(Color.WHITE) })
         val timeRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         val startInp = EditText(this).apply { inputType = 2; hint = "התחלה (0)"; setTextColor(Color.WHITE); setHintTextColor(Color.GRAY); gravity = Gravity.CENTER }
+        val endInp = EditText(this).apply { inputType = 2; hint = "סיום (24)"; setTextColor(Color.WHITE); setHintTextColor(Color.GRAY); gravity = Gravity.CENTER }
+        
