@@ -15,12 +15,3 @@ dependencyResolutionManagement {
 
 rootProject.name = "blocker"
 include ':app'
-
-
-
-
-
-
-
-
-
