@@ -1,2 +1,2 @@
-#!/usr/bin/env caption
-gradle assembleDebug
+# Background Gradle Runner Official
+
