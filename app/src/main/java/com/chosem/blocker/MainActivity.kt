@@ -43,7 +43,6 @@ class MainActivity : Activity() {
         sel.addAll(pr.getStringSet("blocked_apps", emptySet()) ?: emptySet())
         ask()
     }
-
     private fun ask() {
         val inp = EditText(this).apply { 
             inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
@@ -177,7 +176,6 @@ class MainActivity : Activity() {
             }
             ml.addView(ac, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 15 })
         }
-
         val blockContainer = LinearLayout(this).apply { 
             orientation = LinearLayout.VERTICAL
             setPadding(20, 20, 20, 20)
@@ -206,3 +204,65 @@ class MainActivity : Activity() {
         val startInp = EditText(this).apply { inputType = 2; hint = "התחלה (0)"; setTextColor(Color.WHITE); setHintTextColor(Color.GRAY); gravity = Gravity.CENTER }
         val endInp = EditText(this).apply { inputType = 2; hint = "סיום (24)"; setTextColor(Color.WHITE); setHintTextColor(Color.GRAY); gravity = Gravity.CENTER }
         
+        startInp.setText(pr.getInt("block_start", 0).toString())
+        endInp.setText(pr.getInt("block_end", 24).toString())
+        
+        timeRow.addView(startInp, LinearLayout.LayoutParams(0, -2, 1f))
+        timeRow.addView(endInp, LinearLayout.LayoutParams(0, -2, 1f))
+        blockContainer.addView(timeRow)
+        
+        blockContainer.addView(Button(this).apply { 
+            text = "💾 שמור שעות"; 
+            setOnClickListener {
+                val start = startInp.text.toString().toIntOrNull() ?: 0
+                val end = endInp.text.toString().toIntOrNull() ?: 24
+                pr.edit().putInt("block_start", start).putInt("block_end", end).apply()
+                Toast.makeText(this@MainActivity, "שעות הפעילות נשמרו!", 0).show()
+            }
+        })
+        ml.addView(blockContainer, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 15 })
+
+        val br1 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, 15, 0, 5) }
+        br1.addView(Button(this).apply { text = "⚙️ נגישות"; setTextColor(Color.WHITE); setOnClickListener { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) } }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = 5 })
+        
+        val actv = dpm.isAdminActive(comp)
+        val btnAdmin = Button(this).apply { text = if (actv) "🔒 הגנה פעילה ✓" else "🔒 מניעת מחיקה"; setTextColor(Color.WHITE) }
+        btnAdmin.setOnClickListener { if (!actv) { startActivity(Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN).apply { putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, comp); putExtra(DevicePolicyManager.EXTRA_ADD_EXPLANATION, "חובה") }) } }
+        br1.addView(btnAdmin, LinearLayout.LayoutParams(0, -2, 1f))
+        ml.addView(br1)
+
+        val br2 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, 5, 0, 15) }
+        br2.addView(Button(this).apply { text = "🧹 נקה הכל"; setTextColor(Color.WHITE); setOnClickListener { sel.clear(); pr.edit().putStringSet("blocked_apps", emptySet()).apply(); ui(adm, userCode) } }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = 5 })
+        br2.addView(Button(this).apply { text = "📱 רשתות"; setTextColor(Color.WHITE) }, LinearLayout.LayoutParams(0, -2, 1f))
+        ml.addView(br2)
+
+        val pm = packageManager
+        val apps = pm.getInstalledApplications(PackageManager.GET_META_DATA).filter { 
+            pm.getLaunchIntentForPackage(it.packageName) != null && it.packageName != packageName 
+        }.sortedBy { pm.getApplicationLabel(it).toString().lowercase() }
+        
+        val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        for (a in apps) {
+            val row = LinearLayout(this).apply { 
+                setPadding(24, 18, 24, 18)
+                background = bg("#1D3557")
+            }
+            val cb = CheckBox(this).apply { 
+                text = "  " + pm.getApplicationLabel(a)
+                setTextColor(Color.WHITE)
+                isChecked = sel.contains(a.packageName)
+            }
+            cb.setOnCheckedChangeListener { _, c -> 
+                if (c) sel.add(a.packageName) else sel.remove(a.packageName)
+                pr.edit().putStringSet("blocked_apps", sel.toSet()).apply()
+            }
+            row.addView(cb)
+            list.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 12 })
+        }
+        ml.addView(list)
+
+        sc.addView(ml)
+        r.addView(sc)
+        setContentView(r)
+    }
+}
