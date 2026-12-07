@@ -17,6 +17,9 @@ jobs:
         with:
           gradle-version: '8.10.2'
 
+      - name: Change Permissions
+        run: chmod +x gradlew || true
+
       - name: Build Application Clean
         run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
           
